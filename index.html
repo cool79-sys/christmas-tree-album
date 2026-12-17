@@ -477,7 +477,7 @@ function gesture(press,x,y){
  $('viewer').style.transformOrigin=x+'px '+y+'px';show(i)
  },385)}
 }
-const nebColors=[[81,141,255],[193,91,255],[255,91,146],[255,174,89],[52,218,222],[118,88,255]];
+const nebColors=[[72,143,202],[20,175,138],[102,217,180],[255,210,135],[70,203,208],[48,126,171],[198,68,83],[255,148,58],[233,101,75],[255,220,147],[255,166,93],[174,49,83]];
 let mist=[],worlds=[],nebYaw=0,nebTilt=0,nebScale=1,nebCos=1,nebSin=0,nebBank=0,nebRoll=1;
 function cloudTexture(){
  let seed=53721,noiseGrid=Float32Array.from({length:65536},()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296));
@@ -486,12 +486,12 @@ function cloudTexture(){
  return (noiseGrid[i]*(1-a)+noiseGrid[(i+1)&65535]*a)*(1-b)+(noiseGrid[(i+256)&65535]*(1-a)+noiseGrid[(i+257)&65535]*a)*b
  }
  function fb(x,y){let f=0;for(let k=0,a=.53;k<7;k++,a*=.52){f+=a*noise(x,y);let m=1.65*x+1.25*y;x=1.65*y-1.25*x+31;y=m+11}return f}
- for(let n=0;n<6;n++){
+ for(let n=0;n<12;n++){
  let tile=document.createElement('canvas'),N=192;tile.width=tile.height=N;
  let ctx=tile.getContext('2d'),data=ctx.createImageData(N,N);
  for(let i=0;i<N*N;i++){
  let x=(i%N)/N-.5,y=Math.floor(i/N)/N-.5,d=clamp(1-4*(x*x+y*y));if(!d)continue;
- let u=x*3+n*15,v=y*3,n1=fb(u,v),n2=fb(u+3*n1,v+1.6*n1),f=fb(u+3.7*n2,v+3*n1);
+ let u=x*3+(n%6)*15,v=y*3,n1=fb(u,v),n2=fb(u+3*n1,v+1.6*n1),f=fb(u+3.7*n2,v+3*n1);
  let emit=clamp((f-.27)*2.25),filament=Math.exp(-Math.abs(n2-.47)*23);
  for(let k=0;k<3;k++)data.data[i*4+k]=nebColors[n][k]*emit+105*filament*emit;
  data.data[i*4+3]=255*Math.pow(d,1.9)*clamp(emit*emit*1.24+filament*.24)
@@ -523,7 +523,7 @@ function beginNebula(t){
  nebCos=Math.cos(nebTilt);nebSin=Math.sin(nebTilt);
  let bank=(w<h?-.96:-.38)+.13*Math.sin(nebYaw*.7);
  nebBank=Math.sin(bank);nebRoll=Math.cos(bank);
- let opacity=burst*(1-flow);g.save();g.globalCompositeOperation='source-over';g.fillStyle='#030410';g.globalAlpha=opacity*.94;g.fillRect(0,0,w,h);
+ let opacity=burst*(1-flow);g.save();g.globalCompositeOperation='source-over';g.fillStyle=color('#020d14','#13050b',season);g.globalAlpha=opacity*.94;g.fillRect(0,0,w,h);
  g.globalCompositeOperation='lighter';
  for(let i=0;i<155;i++){
  let r=(i%51)/50*1.31+.02,arm=i%3,a=nebYaw+arm*T/3+r*3.98+.24*Math.sin(i*42);
@@ -532,9 +532,11 @@ function beginNebula(t){
  let tone=([0,5,1,2,3,4,0,1,5,4,2,1])[Math.floor(r*4+arm*3+i%2)%12];
  g.save();g.translate(w*.5+scale*(x*nebRoll-v*nebBank),h*.47+scale*(v*nebRoll+x*nebBank));g.rotate(a+bank+i*.21);
  g.globalAlpha=opacity*(.30+.15*Math.cos(i*32+t*.00037))*(1-.52*r/1.4)*(.36+.64*easeInSky(r/.44));
- g.drawImage(mist[tone],-size*.5,-size*.36,size,size*.72);g.restore()
+ const power=g.globalAlpha;
+ if(season<.999){g.globalAlpha=power*(1-season);g.drawImage(mist[tone],-size*.5,-size*.36,size,size*.72)}
+ if(season>.001){g.globalAlpha=power*season;g.drawImage(mist[tone+6],-size*.5,-size*.36,size,size*.72)}g.restore()
  }
- for(let j=0;j<3;j++)dot(w*.5,h*.47,nebScale*[.83,.46,.15][j], [13,14,1][j],opacity*[.24,.24,.22][j]);
+ for(let j=0;j<3;j++)dot(w*.5,h*.47,nebScale*[.83,.46,.15][j], [2,11,1][j],opacity*[.24,.24,.22][j]);
  g.restore()
 }
 function planetMap(n){
@@ -570,7 +572,7 @@ function riverStars(t){
  if(alpha>.87)stars.push([x,y,i,radius]);
  if(hot)hotStar=true;
  const sz=radius*(hot?1.16:1),body=worlds[i%44]??=smallWorld(i%44);
- dot(x,y,sz*4.8,12+i%6,alpha*.42);
+ dot(x,y,sz*4.8,12+i%6,alpha*.42*(1-season));dot(x,y,sz*4.8,18+i%6,alpha*.42*season);
  g.save();g.globalAlpha=alpha;g.globalCompositeOperation='source-over';g.drawImage(body,x-2*sz,y-2*sz,4*sz,4*sz);g.restore();
  if(flow>.55){
  const fa=(flow-.55)/.45,m=media[i],d=m.time||'';
@@ -1182,7 +1184,7 @@ function parcels(t,lit){
 const c=document.querySelector('canvas'),g=c.getContext('2d'),R=Math.random,T=Math.PI*2;
 let w,h,X,Y,H,angle=0,burst=0,target=0,down=null,fall=true,last=0;
 let _rw=0,_rh=0;window.onresize=()=>{const nw=innerWidth,nh=innerHeight;if(_rw&&nw===_rw&&Math.abs(nh-_rh)<140)return;_rw=nw;_rh=nh;w=nw;h=nh;let d=Math.min(devicePixelRatio||1,w<=768?2.25:2);c.width=Math.round(w*d);c.height=Math.round(h*d);c.style.width=w+'px';c.style.height=h+'px';g.setTransform(d,0,0,d,0,0);let m=w/h<.8;X=w*(m?.5:.702);H=Math.min(h*(m?.52:.72),w*(m?.96:.535));Y=h*(m?.553:.504)-H*.5;c.style.background='radial-gradient(ellipse at '+X+'px '+(Y+H*.6)+'px,#143453 0%,#0a1c35 38%,#050e20 74%,#020712)' };chronological();onresize();layout();
-let sprites=['#ffa83e','#fff3bb','#ffcd69','#ff2838','#fff9ed','#25ad80','#61e2a2','#b6ffe0','#e6f4bd','#ff5171','#9acfff','#ffd28c','#77b6ff','#a682ff','#ff81bd','#ffc38b','#60ffea','#7187ff'].map(color=>{let a=document.createElement('canvas');a.width=a.height=64;let b=a.getContext('2d'),r=b.createRadialGradient(32,32,0,32,32,32);for(let [v,k] of [[0,'ff'],[.15,'ff'],[.24,'96'],[.46,'36'],[1,'00']])r.addColorStop(v,color+k);b.fillStyle=r;b.fillRect(0,0,64,64);return a});
+let sprites=['#ffa83e','#fff3bb','#ffcd69','#ff2838','#fff9ed','#25ad80','#61e2a2','#b6ffe0','#e6f4bd','#ff5171','#9acfff','#ffd28c','#488fca','#14af8a','#66d9b4','#ffd287','#46cbd0','#307eab','#c64453','#ff943a','#e9654b','#ffdc93','#ffa65d','#ae3153'].map(color=>{let a=document.createElement('canvas');a.width=a.height=64;let b=a.getContext('2d'),r=b.createRadialGradient(32,32,0,32,32,32);for(let [v,k] of [[0,'ff'],[.15,'ff'],[.24,'96'],[.46,'36'],[1,'00']])r.addColorStop(v,color+k);b.fillStyle=r;b.fillRect(0,0,64,64);return a});
 const cool=['#143453','#0a1c35','#050e20','#020712'],warm=['#711727','#420916','#21040e','#110208'];
 function color(a,b,f){return 'rgb('+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-f)+parseInt(b.slice(i,i+2),16)*f)).join(',')+')'}
 let pts=[],flakes=Array.from({length:420},()=>[R(),R(),R()]),floor=[];
@@ -1786,9 +1788,9 @@ let px=u,py=v;
  const reach=nebScale*lens*(1+.37*Math.sin(b*Math.PI));
  px+=(w*.5+reach*(sx*nebRoll-sv*nebBank)-u)*b;py+=(h*.47+reach*(sv*nebRoll+sx*nebBank)-v)*b;
  depthScale+=(lens-depthScale)*b;
- if(b>.12&&flow<.98){
- k=gold=idx%7===0?4:[12,17,13,14,15,16,12,13,17,16,14,13][Math.floor(dist*4+arm*3+idx%2)%12];
- z=dep*.58
+ if(b*(1-flow)>(idx*0.618033989%1)*.72+.05){
+ k=idx%7===0?4:[12,17,13,14,15,16,12,13,17,16,14,13][Math.floor(dist*4+arm*3+idx%2)%12];
+ gold=k<12?k:k+6;z=dep*.58
  }
  }
 if(flow>0){
